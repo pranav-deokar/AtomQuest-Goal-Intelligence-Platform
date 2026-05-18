@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AtomQuest Goal Intelligence Platform — Architecture Diagram</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #0A0A0B; color: #fff; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', sans-serif; padding: 40px; }
+  h1 { font-size: 28px; font-weight: 700; margin-bottom: 4px; }
+  .subtitle { color: #6B7280; font-size: 14px; margin-bottom: 40px; }
+  .section { margin-bottom: 48px; }
+  .section-title { font-size: 16px; font-weight: 600; color: #9CA3AF; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 20px; border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 10px; }
+
+  /* Layer boxes */
+  .layer { background: #141417; border: 1px solid rgba(255,255,255,0.08); border-radius: 16px; padding: 24px; margin-bottom: 16px; position: relative; }
+  .layer-label { position: absolute; top: -10px; left: 24px; background: #0A0A0B; padding: 0 12px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 1.5px; }
+  .layer-label.blue { color: #3B82F6; }
+  .layer-label.green { color: #10B981; }
+  .layer-label.amber { color: #F59E0B; }
+  .layer-label.red { color: #EF4444; }
+  .layer-label.teal { color: #14B8A6; }
+
+  /* Component grid */
+  .component-grid { display: grid; gap: 12px; }
+  .cols-2 { grid-template-columns: 1fr 1fr; }
+  .cols-3 { grid-template-columns: 1fr 1fr 1fr; }
+  .cols-4 { grid-template-columns: 1fr 1fr 1fr 1fr; }
+  .cols-5 { grid-template-columns: 1fr 1fr 1fr 1fr 1fr; }
+
+  .component { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); border-radius: 12px; padding: 16px; }
+  .component:hover { border-color: rgba(255,255,255,0.12); }
+  .component-name { font-size: 13px; font-weight: 600; margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
+  .component-name .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .component-desc { font-size: 11px; color: #6B7280; line-height: 1.5; }
+  .component-items { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 4px; }
+  .tag { font-size: 10px; padding: 2px 8px; border-radius: 6px; background: rgba(255,255,255,0.06); color: #9CA3AF; border: 1px solid rgba(255,255,255,0.04); }
+
+  /* Flow arrows */
+  .flow { display: flex; align-items: center; justify-content: center; padding: 8px 0; }
+  .flow-arrow { color: #4B5563; font-size: 20px; }
+  .flow-label { font-size: 10px; color: #6B7280; margin: 0 8px; }
+
+  /* Data flow diagram */
+  .data-flow { display: flex; flex-direction: column; align-items: center; gap: 0; }
+  .df-row { display: flex; align-items: center; gap: 16px; width: 100%; justify-content: center; }
+  .df-box { background: #141417; border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 12px 20px; text-align: center; min-width: 160px; }
+  .df-box.primary { border-color: rgba(59,130,246,0.3); background: rgba(59,130,246,0.05); }
+  .df-box.success { border-color: rgba(16,185,129,0.3); background: rgba(16,185,129,0.05); }
+  .df-box.warning { border-color: rgba(245,158,11,0.3); background: rgba(245,158,11,0.05); }
+  .df-box.danger { border-color: rgba(239,68,68,0.3); background: rgba(239,68,68,0.05); }
+  .df-box .df-title { font-size: 12px; font-weight: 600; }
+  .df-box .df-sub { font-size: 10px; color: #6B7280; margin-top: 2px; }
+  .df-connector { color: #4B5563; font-size: 18px; flex-shrink: 0; }
+  .df-connector-v { color: #4B5563; font-size: 18px; text-align: center; padding: 4px 0; }
+
+  /* Table schema */
+  .schema-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+  .schema-card { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); border-radius: 10px; padding: 14px; }
+  .schema-card:hover { border-color: rgba(255,255,255,0.12); }
+  .schema-name { font-size: 12px; font-weight: 700; margin-bottom: 8px; font-family: 'SF Mono', 'Fira Code', monospace; }
+  .schema-cols { font-size: 10px; color: #6B7280; line-height: 1.8; font-family: 'SF Mono', 'Fira Code', monospace; }
+  .schema-cols .pk { color: #F59E0B; }
+  .schema-cols .fk { color: #3B82F6; }
+  .schema-cols .uk { color: #10B981; }
+
+  /* Legend */
+  .legend { display: flex; gap: 24px; margin-bottom: 32px; flex-wrap: wrap; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 11px; color: #9CA3AF; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 50%; }
+
+  /* Workflow */
+  .workflow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .wf-step { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; padding: 8px 14px; font-size: 11px; font-weight: 500; }
+  .wf-arrow { color: #4B5563; font-size: 14px; }
+
+  /* RLS */
+  .rls-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .rls-card { background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.06); border-radius: 10px; padding: 14px; }
+  .rls-table { font-size: 12px; font-weight: 600; margin-bottom: 6px; font-family: 'SF Mono', monospace; }
+  .rls-policies { font-size: 10px; color: #6B7280; line-height: 1.7; }
+  .rls-policies .policy { color: #9CA3AF; }
+
+  @media (max-width: 768px) {
+    body { padding: 20px; }
+    .cols-2, .cols-3, .cols-4, .cols-5 { grid-template-columns: 1fr; }
+    .schema-grid { grid-template-columns: 1fr; }
+    .rls-grid { grid-template-columns: 1fr; }
+    .df-row { flex-direction: column; }
+  }
+
+  @media print {
+    body { background: #fff; color: #000; }
+    .layer { border-color: #ddd; }
+    .component, .schema-card, .rls-card { border-color: #ddd; }
+  }
+</style>
+</head>
+<body>
+
+<h1>AtomQuest Goal Intelligence Platform</h1>
+<p class="subtitle">In-House Goal Setting & Tracking Portal — System Architecture Diagram</p>
+
+<div class="legend">
+  <div class="legend-item"><div class="legend-dot" style="background:#3B82F6"></div> Frontend Layer</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#10B981"></div> Backend / Database</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#F59E0B"></div> Auth / Security</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#EF4444"></div> Edge Functions</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#14B8A6"></div> External Services</div>
+</div>
+
+<!-- ==================== 1. HIGH-LEVEL ARCHITECTURE ==================== -->
+<div class="section">
+  <div class="section-title">1. High-Level System Architecture</div>
+
+  <div class="layer">
+    <div class="layer-label blue">Presentation Layer — React + Vite + Tailwind CSS</div>
+    <div class="component-grid cols-3" style="margin-top:8px">
+      <div class="component">
+        <div class="component-name"><div class="dot" style="background:#3B82F6"></div> Employee Portal</div>
+        <div class="component-desc">Goal creation, quarterly check-ins, progress tracking, notifications</div>
+        <div class="component-items"><span class="tag">Dashboard</span><span class="tag">GoalsPage</span><span class="tag">CheckinsPage</span><span class="tag">ProgressPage</span></div>
+      </div>
+      <div class="component">
+        <div class="component-name"><div class="dot" style="background:#3B82F6"></div> Manager Portal</div>
+        <div class="component-desc">Approval workflows, team monitoring, check-in reviews, inline editing</div>
+        <div class="component-items"><span class="tag">ManagerDashboard</span><span class="tag">ApprovalsPage</span><span class="tag">TeamGoalsPage</span></div>
+      </div>
+      <div class="component">
+        <div class="component-name"><div class="dot" style="background:#3B82F6"></div> Admin Portal</div>
+        <div class="component-desc">Org management, analytics, audit trail, shared goals, escalations, settings</div>
+        <div class="component-items"><span class="tag">AdminDashboard</span><span class="tag">AllGoalsPage</span><span class="tag">AnalyticsPage</span><span class="tag">AuditTrail</span><span class="tag">Reports</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="flow"><span class="flow-arrow">↕</span><span class="flow-label">Supabase JS Client (REST + Realtime WebSocket)</span><span class="flow-arrow">↕</span></div>
+
+  <div class="layer">
+    <div class="layer-label green">Backend Layer — Supabase (PostgreSQL + Auth + Realtime)</div>
+    <div class="component-grid cols-4" style="margin-top:8px">
+      <div class="component">
+        <div class="component-name"><div class="dot" style="background:#10B981"></div> Supabase Auth</div>
+        <div class="component-desc">Email/password auth, session management, JWT tokens, role metadata</div>
+        <div class="component-items"><span class="tag">auth.users</span><span class="tag">JWT</span><span class="tag">Session</span></div>
+      </div>
+      <div class="component">
+        <div class="component-name"><div class="dot" style="background:#10B981"></div> PostgreSQL Database</div>
+        <div class="component-desc">11 tables, RLS policies, triggers, computed functions, indexes</div>
+        <div class="component-items"><span class="tag">goals</span><span class="tag">goal_checkins</span><span class="tag">audit_logs</span><span class="tag">notifications</span></div>
+      </div>
+      <div class="component">
+        <div class="component-name"><div class="dot" style="background:#10B981"></div> Row Level Security</div>
+        <div class="component-desc">Per-table restrictive policies, auth.uid() checks, role-based access</div>
+        <div class="component-items"><span class="tag">SELECT</span><span class="tag">INSERT</span><span class="tag">UPDATE</span><span class="tag">DELETE</span></div>
+      </div>
+      <div class="component">
+        <div class="component-name"><div class="dot" style="background:#10B981"></div> Realtime Subscriptions</div>
+        <div class="component-desc">Live notification count updates via Postgres Changes channel</div>
+        <div class="component-items"><span class="tag">postgres_changes</span><span class="tag">WebSocket</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="flow"><span class="flow-arrow">↕</span><span class="flow-label">SQL / RPC / Webhook</span><span class="flow-arrow">↕</span></div>
+
+  <div class="layer">
+    <div class="layer-label red">Edge Functions (Deno Runtime)</div>
+    <div class="component-grid cols-3" style="margin-top:8px">
+      <div class="component">
+        <div class="component-name"><div class="dot" style="background:#EF4444"></div> Escalation Engine</div>
+        <div class="component-desc">Cron-triggered checks for overdue submissions, delayed approvals, missed check-ins</div>
+        <div class="component-items"><span class="tag">escalation_rules</span><span class="tag">notification</span></div>
+      </div>
+      <div class="component">
+        <div class="component-name"><div class="dot" style="background:#EF4444"></div> Progress Sync</div>
+        <div class="component-desc">Shared goal achievement propagation — syncs actual values across linked goals</div>
+        <div class="component-items"><span class="tag">shared_goal_links</span><span class="tag">trigger</span></div>
+      </div>
+      <div class="component">
+        <div class="component-name"><div class="dot" style="background:#EF4444"></div> Report Generator</div>
+        <div class="component-desc">Server-side CSV/Excel generation for large dataset exports</div>
+        <div class="component-items"><span class="tag">CSV</span><span class="tag">Excel</span><span class="tag">Streaming</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 2. DATABASE SCHEMA ==================== -->
+<div class="section">
+  <div class="section-title">2. Database Schema — 11 Tables</div>
+
+  <div class="schema-grid">
+    <div class="schema-card">
+      <div class="schema-name" style="color:#F59E0B">auth.users</div>
+      <div class="schema-cols">
+        <span class="pk">id uuid PK</span><br>
+        email text<br>
+        encrypted_password text<br>
+        raw_user_meta_data jsonb<br>
+        raw_app_meta_data jsonb<br>
+        created_at timestamptz
+      </div>
+    </div>
+    <div class="schema-card">
+      <div class="schema-name" style="color:#3B82F6">profiles</div>
+      <div class="schema-cols">
+        <span class="pk">id uuid PK → auth.users</span><br>
+        email text<br>
+        full_name text<br>
+        role user_role (employee|manager|admin)<br>
+        <span class="fk">department_id uuid FK</span><br>
+        <span class="fk">manager_id uuid FK → profiles</span><br>
+        employee_id text<br>
+        designation text<br>
+        is_active boolean<br>
+        created_at / updated_at
+      </div>
+    </div>
+    <div class="schema-card">
+      <div class="schema-name" style="color:#3B82F6">departments</div>
+      <div class="schema-cols">
+        <span class="pk">id uuid PK</span><br>
+        name text<br>
+        <span class="uk">code text UNIQUE</span><br>
+        head_user_id uuid<br>
+        created_at
+      </div>
+    </div>
+    <div class="schema-card">
+      <div class="schema-name" style="color:#3B82F6">thrust_areas</div>
+      <div class="schema-cols">
+        <span class="pk">id uuid PK</span><br>
+        name text<br>
+        description text<br>
+        color text<br>
+        is_active boolean<br>
+        created_at
+      </div>
+    </div>
+    <div class="schema-card">
+      <div class="schema-name" style="color:#3B82F6">goal_cycles</div>
+      <div class="schema-cols">
+        <span class="pk">id uuid PK</span><br>
+        name text<br>
+        year int<br>
+        phase1_start / phase1_end date<br>
+        q1_start / q1_end date<br>
+        q2_start / q2_end date<br>
+        q3_start / q3_end date<br>
+        q4_start / q4_end date<br>
+        is_active boolean
+      </div>
+    </div>
+    <div class="schema-card">
+      <div class="schema-name" style="color:#10B981">goals</div>
+      <div class="schema-cols">
+        <span class="pk">id uuid PK</span><br>
+        <span class="fk">employee_id uuid FK</span><br>
+        <span class="fk">manager_id uuid FK</span><br>
+        <span class="fk">cycle_id uuid FK</span><br>
+        <span class="fk">thrust_area_id uuid FK</span><br>
+        title text<br>
+        description text<br>
+        uom (numeric_min|numeric_max|timeline|zero_based)<br>
+        target_value numeric<br>
+        target_date date<br>
+        weightage numeric (10–100)<br>
+        status (draft→submitted→approved)<br>
+        is_locked boolean<br>
+        is_shared boolean<br>
+        shared_by uuid<br>
+        <span class="fk">parent_goal_id uuid FK → goals</span><br>
+        manager_notes / rejection_reason
+      </div>
+    </div>
+    <div class="schema-card">
+      <div class="schema-name" style="color:#10B981">goal_checkins</div>
+      <div class="schema-cols">
+        <span class="pk">id uuid PK</span><br>
+        <span class="fk">goal_id uuid FK</span><br>
+        <span class="fk">employee_id uuid FK</span><br>
+        period (q1|q2|q3|q4_annual)<br>
+        <span class="fk">cycle_id uuid FK</span><br>
+        planned_value numeric<br>
+        actual_value numeric<br>
+        completion_date date<br>
+        progress_status (not_started|on_track|at_risk|completed|missed)<br>
+        computed_progress numeric<br>
+        employee_notes text<br>
+        is_submitted / is_approved<br>
+        submitted_at / approved_at
+      </div>
+    </div>
+    <div class="schema-card">
+      <div class="schema-name" style="color:#10B981">checkin_comments</div>
+      <div class="schema-cols">
+        <span class="pk">id uuid PK</span><br>
+        <span class="fk">checkin_id uuid FK</span><br>
+        <span class="fk">author_id uuid FK</span><br>
+        comment text<br>
+        created_at
+      </div>
+    </div>
+    <div class="schema-card">
+      <div class="schema-name" style="color:#F59E0B">shared_goal_links</div>
+      <div class="schema-cols">
+        <span class="pk">id uuid PK</span><br>
+        <span class="fk">source_goal_id uuid FK</span><br>
+        <span class="fk">target_employee_id uuid FK</span><br>
+        <span class="fk">target_goal_id uuid FK</span><br>
+        weightage_override numeric<br>
+        <span class="fk">created_by uuid FK</span><br>
+        created_at
+      </div>
+    </div>
+    <div class="schema-card">
+      <div class="schema-name" style="color:#EF4444">audit_logs</div>
+      <div class="schema-cols">
+        <span class="pk">id uuid PK</span><br>
+        entity_type text<br>
+        entity_id uuid<br>
+        action (created|updated|approved|rejected|locked|unlocked|submitted|returned|checkin_submitted|checkin_approved)<br>
+        <span class="fk">actor_id uuid FK</span><br>
+        old_values jsonb<br>
+        new_values jsonb<br>
+        description text<br>
+        created_at
+      </div>
+    </div>
+    <div class="schema-card">
+      <div class="schema-name" style="color:#14B8A6">notifications</div>
+      <div class="schema-cols">
+        <span class="pk">id uuid PK</span><br>
+        <span class="fk">user_id uuid FK</span><br>
+        title / message text<br>
+        type (info|success|warning|error)<br>
+        is_read boolean<br>
+        link text<br>
+        metadata jsonb<br>
+        created_at
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 3. GOAL LIFECYCLE WORKFLOW ==================== -->
+<div class="section">
+  <div class="section-title">3. Goal Lifecycle State Machine</div>
+
+  <div class="layer">
+    <div class="layer-label blue">Goal Status Transitions</div>
+    <div style="margin-top:16px">
+      <div class="workflow" style="margin-bottom:16px">
+        <div class="wf-step" style="border-color:rgba(107,114,128,0.3)">Draft</div>
+        <span class="wf-arrow">→</span>
+        <div class="wf-step" style="border-color:rgba(59,130,246,0.3)">Submitted</div>
+        <span class="wf-arrow">→</span>
+        <div class="wf-step" style="border-color:rgba(245,158,11,0.3)">Under Review</div>
+        <span class="wf-arrow">→</span>
+        <div class="wf-step" style="border-color:rgba(16,185,129,0.3);background:rgba(16,185,129,0.05)">Approved (Locked)</div>
+      </div>
+      <div class="workflow" style="margin-bottom:16px">
+        <div class="wf-step" style="border-color:rgba(59,130,246,0.3)">Submitted</div>
+        <span class="wf-arrow">→</span>
+        <div class="wf-step" style="border-color:rgba(239,68,68,0.3);background:rgba(239,68,68,0.05)">Rejected</div>
+      </div>
+      <div class="workflow" style="margin-bottom:16px">
+        <div class="wf-step" style="border-color:rgba(59,130,246,0.3)">Submitted</div>
+        <span class="wf-arrow">→</span>
+        <div class="wf-step" style="border-color:rgba(245,158,11,0.3);background:rgba(245,158,11,0.05)">Rework Required</div>
+        <span class="wf-arrow">→</span>
+        <div class="wf-step" style="border-color:rgba(107,114,128,0.3)">Draft (re-edit)</div>
+      </div>
+      <div class="workflow">
+        <div class="wf-step" style="border-color:rgba(16,185,129,0.3)">Approved (Locked)</div>
+        <span class="wf-arrow">→</span>
+        <div class="wf-step" style="border-color:rgba(245,158,11,0.3)">Admin Unlock</div>
+        <span class="wf-arrow">→</span>
+        <div class="wf-step" style="border-color:rgba(245,158,11,0.3)">Rework</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 4. QUARTERLY CHECK-IN FLOW ==================== -->
+<div class="section">
+  <div class="section-title">4. Quarterly Check-in & Progress Engine</div>
+
+  <div class="layer">
+    <div class="layer-label green">Check-in Schedule & Progress Computation</div>
+    <div style="margin-top:16px">
+      <div class="component-grid cols-4" style="margin-bottom:20px">
+        <div class="component">
+          <div class="component-name"><div class="dot" style="background:#3B82F6"></div> Phase 1 — May</div>
+          <div class="component-desc">Goal Creation, Submission & Approval window</div>
+        </div>
+        <div class="component">
+          <div class="component-name"><div class="dot" style="background:#10B981"></div> Q1 — July</div>
+          <div class="component-desc">Planned vs Actual achievement capture</div>
+        </div>
+        <div class="component">
+          <div class="component-name"><div class="dot" style="background:#10B981"></div> Q2 — October</div>
+          <div class="component-desc">Mid-year progress update</div>
+        </div>
+        <div class="component">
+          <div class="component-name"><div class="dot" style="background:#F59E0B"></div> Q3/Q4 — Jan/Apr</div>
+          <div class="component-desc">Final achievement capture & annual review</div>
+        </div>
+      </div>
+
+      <div class="component-grid cols-4">
+        <div class="component" style="border-color:rgba(16,185,129,0.2)">
+          <div class="component-name"><div class="dot" style="background:#10B981"></div> Min (Higher = Better)</div>
+          <div class="component-desc" style="font-family:monospace;font-size:12px;color:#9CA3AF">Progress = (Actual / Target) × 100</div>
+          <div class="component-desc" style="margin-top:4px">e.g., Sales Revenue: 45L / 50L = 90%</div>
+        </div>
+        <div class="component" style="border-color:rgba(59,130,246,0.2)">
+          <div class="component-name"><div class="dot" style="background:#3B82F6"></div> Max (Lower = Better)</div>
+          <div class="component-desc" style="font-family:monospace;font-size:12px;color:#9CA3AF">Progress = (Target / Actual) × 100</div>
+          <div class="component-desc" style="margin-top:4px">e.g., TAT: 200ms target / 350ms actual = 57%</div>
+        </div>
+        <div class="component" style="border-color:rgba(245,158,11,0.2)">
+          <div class="component-name"><div class="dot" style="background:#F59E0B"></div> Timeline</div>
+          <div class="component-desc" style="font-family:monospace;font-size:12px;color:#9CA3AF">Completion Date ≤ Deadline → 100%</div>
+          <div class="component-desc" style="margin-top:4px">e.g., Migration by Q3: done on time = 100%</div>
+        </div>
+        <div class="component" style="border-color:rgba(239,68,68,0.2)">
+          <div class="component-name"><div class="dot" style="background:#EF4444"></div> Zero-based</div>
+          <div class="component-desc" style="font-family:monospace;font-size:12px;color:#9CA3AF">Actual = 0 → 100%, else 0%</div>
+          <div class="component-desc" style="margin-top:4px">e.g., Safety Incidents: 0 = 100%</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 5. RLS POLICIES ==================== -->
+<div class="section">
+  <div class="section-title">5. Row Level Security — Access Control Matrix</div>
+
+  <div class="rls-grid">
+    <div class="rls-card">
+      <div class="rls-table" style="color:#3B82F6">profiles</div>
+      <div class="rls-policies">
+        <span class="policy">SELECT</span> — All authenticated users<br>
+        <span class="policy">INSERT</span> — Own profile only (auth.uid() = id)<br>
+        <span class="policy">UPDATE</span> — Own profile or Admin role
+      </div>
+    </div>
+    <div class="rls-card">
+      <div class="rls-table" style="color:#10B981">goals</div>
+      <div class="rls-policies">
+        <span class="policy">SELECT</span> — Employee (own), Manager (team), Admin (all)<br>
+        <span class="policy">INSERT</span> — Employee (own), Manager, Admin<br>
+        <span class="policy">UPDATE</span> — Employee (own), Manager (team), Admin (all)
+      </div>
+    </div>
+    <div class="rls-card">
+      <div class="rls-table" style="color:#10B981">goal_checkins</div>
+      <div class="rls-policies">
+        <span class="policy">SELECT</span> — Employee (own), Manager (team goals), Admin<br>
+        <span class="policy">INSERT</span> — Employee (own), Admin<br>
+        <span class="policy">UPDATE</span> — Employee (own), Manager (team), Admin
+      </div>
+    </div>
+    <div class="rls-card">
+      <div class="rls-table" style="color:#F59E0B">audit_logs</div>
+      <div class="rls-policies">
+        <span class="policy">SELECT</span> — Own actions (actor_id = auth.uid()), Manager, Admin<br>
+        <span class="policy">INSERT</span> — System (all authenticated)
+      </div>
+    </div>
+    <div class="rls-card">
+      <div class="rls-table" style="color:#14B8A6">notifications</div>
+      <div class="rls-policies">
+        <span class="policy">SELECT</span> — Own notifications (user_id = auth.uid())<br>
+        <span class="policy">INSERT</span> — System (all authenticated)<br>
+        <span class="policy">UPDATE</span> — Own notifications only
+      </div>
+    </div>
+    <div class="rls-card">
+      <div class="rls-table" style="color:#EF4444">escalation_logs</div>
+      <div class="rls-policies">
+        <span class="policy">SELECT</span> — Employee (own), Manager (own), Admin (all)<br>
+        <span class="policy">INSERT</span> — System
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 6. FRONTEND ARCHITECTURE ==================== -->
+<div class="section">
+  <div class="section-title">6. Frontend Component Architecture</div>
+
+  <div class="layer">
+    <div class="layer-label blue">React Component Tree</div>
+    <div style="margin-top:16px; font-family:monospace; font-size:11px; color:#9CA3AF; line-height:2.2; padding: 16px; background: rgba(255,255,255,0.02); border-radius: 10px;">
+      <div style="color:#3B82F6;font-weight:600">App</div>
+      <div style="padding-left:20px">├── <span style="color:#F59E0B">AuthProvider</span> — session, profile, signIn, signOut</div>
+      <div style="padding-left:20px">├── <span style="color:#F59E0B">ToastProvider</span> — global toast notifications</div>
+      <div style="padding-left:40px">└── <span style="color:#3B82F6">AppContent</span> — view router</div>
+      <div style="padding-left:60px">├── <span style="color:#6B7280">LoginPage</span> — auth form + demo credentials</div>
+      <div style="padding-left:60px">└── <span style="color:#3B82F6">AppShell</span></div>
+      <div style="padding-left:80px">├── <span style="color:#9CA3AF">Sidebar</span> — role-based nav, collapse, profile</div>
+      <div style="padding-left:80px">├── <span style="color:#9CA3AF">Header</span> — title, search, notification dropdown</div>
+      <div style="padding-left:80px">└── <span style="color:#10B981">[Page Content]</span></div>
+      <div style="padding-left:100px">├── <span style="color:#10B981">Employee:</span> Dashboard, GoalsPage, CheckinsPage, ProgressPage</div>
+      <div style="padding-left:100px">├── <span style="color:#3B82F6">Manager:</span> Dashboard, ApprovalsPage, TeamGoalsPage</div>
+      <div style="padding-left:100px">├── <span style="color:#F59E0B">Admin:</span> Dashboard, AllGoals, Organization, SharedGoals, Analytics, Reports, Escalations, AuditTrail, Settings</div>
+      <div style="padding-left:100px">└── <span style="color:#14B8A6">Shared:</span> NotificationsPage</div>
+      <div style="padding-left:60px"></div>
+      <div style="padding-left:60px;color:#6B7280">UI Components:</div>
+      <div style="padding-left:80px">├── Modal, Badge, ProgressBar, Skeleton, Toast</div>
+      <div style="padding-left:80px">└── GoalCard, GoalForm, GoalDetailPanel</div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 7. TECH STACK ==================== -->
+<div class="section">
+  <div class="section-title">7. Technology Stack & Decisions</div>
+
+  <div class="component-grid cols-3">
+    <div class="component">
+      <div class="component-name"><div class="dot" style="background:#3B82F6"></div> Frontend</div>
+      <div class="component-desc">React 18 + TypeScript + Vite 5</div>
+      <div class="component-items"><span class="tag">React 18</span><span class="tag">TypeScript 5</span><span class="tag">Vite 5</span><span class="tag">Tailwind CSS 3</span></div>
+    </div>
+    <div class="component">
+      <div class="component-name"><div class="dot" style="background:#10B981"></div> Backend / BaaS</div>
+      <div class="component-desc">Supabase (PostgreSQL 15 + Auth + Realtime)</div>
+      <div class="component-items"><span class="tag">Supabase JS v2</span><span class="tag">PostgreSQL</span><span class="tag">RLS</span><span class="tag">Realtime</span></div>
+    </div>
+    <div class="component">
+      <div class="component-name"><div class="dot" style="background:#F59E0B"></div> Icons</div>
+      <div class="component-desc">Lucide React — tree-shakeable SVG icons</div>
+      <div class="component-items"><span class="tag">lucide-react</span></div>
+    </div>
+    <div class="component">
+      <div class="component-name"><div class="dot" style="background:#EF4444"></div> Edge Functions</div>
+      <div class="component-desc">Deno runtime for serverless compute</div>
+      <div class="component-items"><span class="tag">Deno</span><span class="tag">TypeScript</span><span class="tag">CORS</span></div>
+    </div>
+    <div class="component">
+      <div class="component-name"><div class="dot" style="background:#14B8A6"></div> Hosting</div>
+      <div class="component-desc">Vercel / Netlify (static SPA) + Supabase Cloud</div>
+      <div class="component-items"><span class="tag">CDN</span><span class="tag">SPA</span><span class="tag">_redirects</span></div>
+    </div>
+    <div class="component">
+      <div class="component-name"><div class="dot" style="background:#6B7280"></div> Dev Tools</div>
+      <div class="component-desc">ESLint, PostCSS, Autoprefixer</div>
+      <div class="component-items"><span class="tag">ESLint 9</span><span class="tag">PostCSS</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 8. DATA FLOW ==================== -->
+<div class="section">
+  <div class="section-title">8. Key Data Flows</div>
+
+  <div class="layer">
+    <div class="layer-label teal">Goal Submission & Approval Flow</div>
+    <div style="margin-top:16px">
+      <div class="df-row">
+        <div class="df-box"><div class="df-title">Employee</div><div class="df-sub">Creates & submits goals</div></div>
+        <div class="df-connector">→</div>
+        <div class="df-box primary"><div class="df-title">goals table</div><div class="df-sub">status: submitted</div></div>
+        <div class="df-connector">→</div>
+        <div class="df-box warning"><div class="df-title">Manager Review</div><div class="df-sub">Approve / Reject / Rework</div></div>
+        <div class="df-connector">→</div>
+        <div class="df-box success"><div class="df-title">goals table</div><div class="df-sub">status: approved, is_locked: true</div></div>
+        <div class="df-connector">→</div>
+        <div class="df-box"><div class="df-title">audit_logs</div><div class="df-sub">action: approved</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="layer" style="margin-top:12px">
+    <div class="layer-label teal">Quarterly Check-in Flow</div>
+    <div style="margin-top:16px">
+      <div class="df-row">
+        <div class="df-box"><div class="df-title">Employee</div><div class="df-sub">Logs planned vs actual</div></div>
+        <div class="df-connector">→</div>
+        <div class="df-box primary"><div class="df-title">goal_checkins</div><div class="df-sub">computed_progress calculated</div></div>
+        <div class="df-connector">→</div>
+        <div class="df-box warning"><div class="df-title">Manager Review</div><div class="df-sub">Adds comment, approves</div></div>
+        <div class="df-connector">→</div>
+        <div class="df-box success"><div class="df-title">checkin_comments</div><div class="df-sub">Structured feedback</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="layer" style="margin-top:12px">
+    <div class="layer-label teal">Shared Goal Sync Flow</div>
+    <div style="margin-top:16px">
+      <div class="df-row">
+        <div class="df-box"><div class="df-title">Admin/Manager</div><div class="df-sub">Pushes shared KPI</div></div>
+        <div class="df-connector">→</div>
+        <div class="df-box primary"><div class="df-title">goals (N copies)</div><div class="df-sub">is_shared: true, locked</div></div>
+        <div class="df-connector">→</div>
+        <div class="df-box"><div class="df-title">shared_goal_links</div><div class="df-sub">Source → Target mapping</div></div>
+        <div class="df-connector">→</div>
+        <div class="df-box success"><div class="df-title">Primary Owner</div><div class="df-sub">Updates achievement</div></div>
+        <div class="df-connector">→</div>
+        <div class="df-box warning"><div class="df-title">Linked Goals</div><div class="df-sub">Auto-sync actual values</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="layer" style="margin-top:12px">
+    <div class="layer-label teal">Escalation Chain</div>
+    <div style="margin-top:16px">
+      <div class="df-row">
+        <div class="df-box danger"><div class="df-title">Trigger</div><div class="df-sub">Overdue N days</div></div>
+        <div class="df-connector">→</div>
+        <div class="df-box"><div class="df-title">Employee</div><div class="df-sub">Auto-notification</div></div>
+        <div class="df-connector">→</div>
+        <div class="df-box warning"><div class="df-title">Manager</div><div class="df-sub">Escalation alert</div></div>
+        <div class="df-connector">→</div>
+        <div class="df-box danger"><div class="df-title">HR / Skip-level</div><div class="df-sub">Final escalation</div></div>
+        <div class="df-connector">→</div>
+        <div class="df-box"><div class="df-title">escalation_logs</div><div class="df-sub">Tracked & resolved</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 9. VALIDATION RULES ==================== -->
+<div class="section">
+  <div class="section-title">9. Business Validation Rules</div>
+
+  <div class="component-grid cols-3">
+    <div class="component" style="border-color:rgba(239,68,68,0.2)">
+      <div class="component-name"><div class="dot" style="background:#EF4444"></div> Weightage = 100%</div>
+      <div class="component-desc">Total weightage across all non-rejected goals for an employee must equal exactly 100%. Enforced on submission and approval.</div>
+    </div>
+    <div class="component" style="border-color:rgba(245,158,11,0.2)">
+      <div class="component-name"><div class="dot" style="background:#F59E0B"></div> Min 10% per Goal</div>
+      <div class="component-desc">Each individual goal must have a weightage of at least 10%. Prevents trivial goals from diluting the goal sheet.</div>
+    </div>
+    <div class="component" style="border-color:rgba(59,130,246,0.2)">
+      <div class="component-name"><div class="dot" style="background:#3B82F6"></div> Max 8 Goals</div>
+      <div class="component-desc">Each employee can have a maximum of 8 goals per cycle. Enforced at goal creation time with real-time counter.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 10. DEPLOYMENT ==================== -->
+<div class="section">
+  <div class="section-title">10. Deployment Architecture</div>
+
+  <div class="layer">
+    <div class="layer-label teal">Infrastructure</div>
+    <div class="component-grid cols-3" style="margin-top:8px">
+      <div class="component">
+        <div class="component-name"><div class="dot" style="background:#3B82F6"></div> Static Hosting</div>
+        <div class="component-desc">Vite-built SPA deployed to Vercel/Netlify. Single index.html with client-side routing. _redirects for SPA fallback.</div>
+        <div class="component-items"><span class="tag">Vite Build</span><span class="tag">CDN</span><span class="tag">HTTPS</span></div>
+      </div>
+      <div class="component">
+        <div class="component-name"><div class="dot" style="background:#10B981"></div> Supabase Cloud</div>
+        <div class="component-desc">Managed PostgreSQL with auto-scaling, backups, and point-in-time recovery. Auth, Realtime, and Edge Functions included.</div>
+        <div class="component-items"><span class="tag">PostgreSQL 15</span><span class="tag">Auto-backup</span><span class="tag">Edge Runtime</span></div>
+      </div>
+      <div class="component">
+        <div class="component-name"><div class="dot" style="background:#F59E0B"></div> Environment</div>
+        <div class="component-desc">VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in .env. No server-side env needed for SPA mode.</div>
+        <div class="component-items"><span class="tag">.env</span><span class="tag">VITE_*</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<p style="text-align:center; color:#374151; font-size:11px; margin-top:48px; padding-bottom:24px;">
+  AtomQuest Hackathon 1.0 — Goal Intelligence Platform Architecture · Built with React + Supabase + TypeScript
+</p>
+
+</body>
+</html>
